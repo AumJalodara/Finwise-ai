@@ -1,0 +1,38 @@
+# Environments & Secrets Protection
+.env
+.env.*
+!.env.example
+
+# Databases & Local Storage
+*.db
+*.sqlite
+*.sqlite3
+postgres_data/
+finwise_postgres_data/
+finwise_postgres_dev_data/
+
+# Python Caches & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+ENV/
+env/
+
+# Node / React Frontend Builds & Packages
+node_modules/
+dist/
+build/
+.output/
+.npm
+*.log
+
+# IDE & OS System Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
