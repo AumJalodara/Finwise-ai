@@ -1,4 +1,5 @@
 import smtplib
+import ssl
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from app.core.config import settings
@@ -32,8 +33,8 @@ class EmailService:
         """
 
         if not settings.SMTP_HOST or not settings.SMTP_USER:
-            logger.info(f"[EmailService] Development Mode: Password reset requested for {to_email}. (SMTP unconfigured)")
-            return True
+            logger.warning("Password reset mail unavailable (SMTP unconfigured)")
+            return False
 
         try:
             msg = MIMEMultipart("alternative")
@@ -44,13 +45,13 @@ class EmailService:
             part = MIMEText(html_content, "html")
             msg.attach(part)
 
-            with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT) as server:
-                server.starttls()
+            with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=10) as server:
+                server.starttls(context=ssl.create_default_context())
                 server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
                 server.sendmail(settings.EMAILS_FROM_EMAIL, [to_email], msg.as_string())
 
-            logger.info(f"[EmailService] Password reset email sent successfully to {to_email}")
+            logger.info("Password reset message accepted by SMTP")
             return True
         except Exception as e:
-            logger.error(f"[EmailService] Failed to send password reset email to {to_email}: {str(e)}")
+            logger.error("Password reset delivery failed (%s)", type(e).__name__)
             return False
