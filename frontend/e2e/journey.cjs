@@ -1,0 +1,50 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+
+async function main() {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ baseURL: 'http://localhost:4173' });
+    const errors = [];
+    page.on('pageerror', e => { errors.push(e.message); console.error(e.message); });
+    page.on('response', r => {
+      if (r.status() >= 400) {
+        errors.push([r.status(), new URL(r.url()).pathname]);
+        console.error(errors.at(-1));
+      }
+    });
+    const fill = (placeholder, value) => page.getByPlaceholder(placeholder).fill(value);
+    const click = name => page.getByRole('button', {name, exact:true}).click();
+    const email = randomUUID() + '@example.com';
+    const password = randomUUID() + 'Aa1!';
+    await page.goto('/register');
+    await fill('Aarav Sharma', 'Browser Test');
+    await fill('aarav@example.com', email);
+    await fill('At least 8 characters', password);
+    await click('Register');
+    await page.waitForURL('**/login');
+    await fill('name@finwise.ai', email);
+    await page.locator('input[type=password]').fill(password);
+    await click('Sign In');
+    await page.waitForURL('**/dashboard');
+    await page.waitForLoadState('networkidle');
+    await page.goto('/transactions');
+    await click('Add Transaction');
+    await fill('e.g. 1500', '125.50');
+    await fill('e.g. Swiggy, DMart, Infosys', 'Browser Merchant');
+    await click('Save Transaction');
+    await page.getByText('Browser Merchant').first().waitFor();
+    for (const route of ['transactions','dashboard','analytics','insights','chat','budgets',
+                         'goals','categories','reports','notifications','settings','profile']) {
+      console.log('Checking', route);
+      await page.goto('/' + route, { waitUntil:'networkidle' });
+      assert.equal(new URL(page.url()).pathname, '/' + route);
+      const content = await page.locator('main').innerText({timeout:5000});
+      assert.ok(content.trim().length > 10);
+      if (route === 'transactions') assert.match(content, /Browser Merchant/);
+    }
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+}
+main().catch(e => { console.error(e); process.exitCode = 1; });
