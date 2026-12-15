@@ -9,6 +9,8 @@ class InsightType(str, Enum):
     SAVINGS_RATE = "SAVINGS_RATE"
     SPENDING_FORECAST = "SPENDING_FORECAST"
     RECURRING_PROJECTION = "RECURRING_PROJECTION"
+    TOP_CATEGORY = "TOP_CATEGORY"
+    GOAL_PROGRESS = "GOAL_PROGRESS"
 
 class InsightSeverity(str, Enum):
     INFO = "INFO"
@@ -25,6 +27,9 @@ class InsightItem(BaseModel):
     metric: Optional[str] = None
     metric_label: Optional[str] = None
     category: Optional[str] = None
+    amount: Optional[float] = None
+    percentage: Optional[float] = None
+    actionable: Optional[str] = None
     created_at: str
 
     model_config = ConfigDict(from_attributes=True)
@@ -34,5 +39,14 @@ class InsightListResponse(BaseModel):
     has_sufficient_data: bool
     guidance_message: Optional[str] = None
     total_insights: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+class InsightSummaryResponse(BaseModel):
+    total_insights: int
+    critical_count: int
+    warning_count: int
+    positive_count: int
+    top_priority_message: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
