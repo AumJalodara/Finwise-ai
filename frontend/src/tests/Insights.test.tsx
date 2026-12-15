@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { AIInsightsPanel } from '@/components/AIInsightsPanel';
 import { api } from '@/services/api';
 
@@ -28,7 +29,11 @@ describe('AIInsightsPanel Component', () => {
       },
     });
 
-    render(<AIInsightsPanel />);
+    render(
+      <MemoryRouter>
+        <AIInsightsPanel />
+      </MemoryRouter>
+    );
 
     await waitFor(() => {
       expect(screen.getByText('AI Insights & Spend Intelligence')).toBeInTheDocument();
@@ -54,7 +59,7 @@ describe('AIInsightsPanel Component', () => {
               created_at: new Date().toISOString(),
             },
             {
-              id: 'ins-[#10B981]',
+              id: 'ins-2',
               type: 'SAVINGS_RATE',
               severity: 'SUCCESS',
               title: 'Strong Monthly Savings Rate',
@@ -70,7 +75,11 @@ describe('AIInsightsPanel Component', () => {
       },
     });
 
-    render(<AIInsightsPanel />);
+    render(
+      <MemoryRouter>
+        <AIInsightsPanel />
+      </MemoryRouter>
+    );
 
     await waitFor(() => {
       expect(screen.getByText('Unusual Dining Out Spending')).toBeInTheDocument();
@@ -82,7 +91,11 @@ describe('AIInsightsPanel Component', () => {
   it('renders fallback error state gracefully on API failure', async () => {
     (api.get as any).mockRejectedValueOnce(new Error('Network error'));
 
-    render(<AIInsightsPanel />);
+    render(
+      <MemoryRouter>
+        <AIInsightsPanel />
+      </MemoryRouter>
+    );
 
     await waitFor(() => {
       expect(screen.getByText('AI Spend Intelligence')).toBeInTheDocument();
