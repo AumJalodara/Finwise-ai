@@ -24,7 +24,7 @@ if config.config_file_name is not None:
 db_url = settings.get_database_url()
 if not db_url:
     db_url = "postgresql+asyncpg://finwise:finwise_secret@localhost:5432/finwise_db"
-config.set_main_option("sqlalchemy.url", db_url)
+config.set_main_option("sqlalchemy.url", db_url.replace("%", "%%"))
 
 target_metadata = Base.metadata
 
