@@ -64,8 +64,21 @@ class Settings(BaseSettings):
 
     def get_database_url(self) -> str:
         if self.DATABASE_URL:
-            return self.DATABASE_URL
-        return f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+            url = self.DATABASE_URL.strip()
+            if url.startswith(("postgres://", "postgresql://")):
+                url = "postgresql+asyncpg://" + url.split("://", 1)[1]
+            if url.startswith("postgresql+asyncpg://"):
+                from sqlalchemy.engine import make_url
+                parsed = make_url(url)
+                if "sslmode" in parsed.query:
+                    mode = parsed.query["sslmode"]
+                    parsed = parsed.difference_update_query(["sslmode"]).update_query_dict({"ssl": mode})
+                return parsed.render_as_string(hide_password=False)
+            return url
+        from sqlalchemy.engine import URL
+        return URL.create("postgresql+asyncpg", username=self.POSTGRES_USER,
+                          password=self.POSTGRES_PASSWORD, host=self.POSTGRES_SERVER,
+                          port=self.POSTGRES_PORT, database=self.POSTGRES_DB).render_as_string(hide_password=False)
 
     def validate_production_secrets(self):
         """
