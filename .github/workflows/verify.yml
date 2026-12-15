@@ -67,8 +67,8 @@ jobs:
         run: |
           npm ci
           npm run build
-          npm install --no-save --ignore-scripts playwright@1.56.1
-          npx playwright install --with-deps chromium
+      - run: google-chrome --version
+      - run: npm install --prefix frontend/e2e --ignore-scripts --no-save playwright-core@1.56.1
       - run: |
           export SECRET_KEY=$(openssl rand -hex 32)
           cd backend
