@@ -22,6 +22,15 @@ class TransactionService:
         self.trans_repo = TransactionRepository(db)
         self.cat_repo = CategoryRepository(db)
 
+    async def _validate_category(self, user_id, category_id, kind):
+        if category_id is None:
+            return
+        category = await self.cat_repo.get_by_id(category_id)
+        if not category or (category.user_id != user_id and not (
+            category.is_system and category.user_id is None
+        )) or category.type != kind:
+            raise BadRequestException("Invalid category_id")
+
     async def create_transaction(self, user_id: UUID, req: TransactionCreate | dict) -> TransactionResponse:
         if isinstance(req, dict):
             t_dict = dict(req)
@@ -29,14 +38,7 @@ class TransactionService:
             t_dict = req.model_dump()
         t_dict["user_id"] = user_id
 
-        # Verify category if provided
-        cat_id = t_dict.get("category_id")
-        if cat_id:
-            category = await self.cat_repo.get_by_id(cat_id)
-            if not category:
-                raise BadRequestException("Invalid category_id")
-
-
+        await self._validate_category(user_id, t_dict.get("category_id"), t_dict["type"])
         transaction = await self.trans_repo.create(t_dict)
         fetched = await self.trans_repo.get_by_id_with_category(transaction.id, user_id)
         return TransactionResponse.model_validate(fetched)
@@ -97,7 +99,12 @@ class TransactionService:
         if not transaction or transaction.user_id != user_id:
             raise NotFoundException("Transaction not found")
 
-        updated = await self.trans_repo.update(transaction, req.model_dump(exclude_unset=True))
+        changes = req.model_dump(exclude_unset=True)
+        if any(key in changes and changes[key] is None for key in ("amount", "type", "date", "payment_method")):
+            raise BadRequestException("Required transaction fields cannot be empty")
+        await self._validate_category(user_id, changes.get("category_id", transaction.category_id),
+                                      changes.get("type", transaction.type))
+        updated = await self.trans_repo.update(transaction, changes)
         fetched = await self.trans_repo.get_by_id_with_category(updated.id, user_id)
         return TransactionResponse.model_validate(fetched)
 
