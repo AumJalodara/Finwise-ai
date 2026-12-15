@@ -11,7 +11,7 @@ async function main() {
     page.on('response', r => {
       if (r.status() >= 400) {
         errors.push([r.status(), new URL(r.url()).pathname]);
-        console.error(errors.at(-1));
+        console.error('::error::HTTP ' + r.status() + ' ' + new URL(r.url()).pathname);
       }
     });
     const fill = (placeholder, value) => page.getByPlaceholder(placeholder).fill(value);
@@ -48,6 +48,17 @@ async function main() {
       assert.ok(content.trim().length > 10);
       if (route === 'transactions') assert.match(content, /Updated Merchant/);
     }
+    await page.setViewportSize({ width:390, height:844 });
+    await click('Open navigation');
+    await page.getByRole('dialog').getByRole('link', {name:'Dashboard'}).click();
+    await page.waitForURL('**/dashboard');
+    const search = page.getByRole('searchbox');
+    await search.fill('Updated Merchant');
+    await search.press('Enter');
+    await page.waitForURL('**/transactions');
+    await page.getByText('Updated Merchant').first().waitFor();
+    await page.getByTitle('Logout').click();
+    await page.waitForURL('**/login');
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 }
