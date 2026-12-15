@@ -1,9 +1,9 @@
-const { chromium } = require('playwright');
+const { chromium } = require('playwright-core');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 
 async function main() {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({channel:'chrome'});
   try {
     const page = await browser.newPage({ baseURL: 'http://localhost:4173' });
     const errors = [];
@@ -35,6 +35,10 @@ async function main() {
     await fill('e.g. Swiggy, DMart, Infosys', 'Browser Merchant');
     await click('Save Transaction');
     await page.getByText('Browser Merchant').first().waitFor();
+    await click('Edit');
+    await fill('e.g. Swiggy, DMart, Infosys', 'Updated Merchant');
+    await click('Save Changes');
+    await page.getByText('Updated Merchant').first().waitFor();
     for (const route of ['transactions','dashboard','analytics','insights','chat','budgets',
                          'goals','categories','reports','notifications','settings','profile']) {
       console.log('Checking', route);
@@ -42,9 +46,9 @@ async function main() {
       assert.equal(new URL(page.url()).pathname, '/' + route);
       const content = await page.locator('main').innerText({timeout:5000});
       assert.ok(content.trim().length > 10);
-      if (route === 'transactions') assert.match(content, /Browser Merchant/);
+      if (route === 'transactions') assert.match(content, /Updated Merchant/);
     }
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 }
-main().catch(e => { console.error(e); process.exitCode = 1; });
+main().catch(e => { console.error('::error::' + String(e).split('\n').slice(0,6).join(' ')); process.exitCode = 1; });
