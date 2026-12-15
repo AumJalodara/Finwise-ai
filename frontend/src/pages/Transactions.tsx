@@ -47,7 +47,15 @@ export const Transactions: React.FC = () => {
   const [showImportModal, setShowImportModal] = useState(false);
 
   // Filters
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState<string>(location.state?.query ?? '');
+  const [appliedSearch, setAppliedSearch] = useState(search);
+  useEffect(() => {
+    if (typeof location.state?.query === 'string') {
+      setSearch(location.state.query);
+      setAppliedSearch(location.state.query);
+      setPage(1);
+    }
+  }, [location.key]);
   const [typeFilter, setTypeFilter] = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('');
   const [paymentFilter, setPaymentFilter] = useState<string>('');
@@ -84,7 +92,7 @@ export const Transactions: React.FC = () => {
     setLoading(true);
     try {
       const params: any = { page, limit: 10 };
-      if (search) params.search = search;
+      if (appliedSearch) params.search = appliedSearch;
       if (typeFilter) params.type = typeFilter;
       if (categoryFilter) params.category_id = categoryFilter;
       if (paymentFilter) params.payment_method = paymentFilter;
@@ -119,12 +127,12 @@ export const Transactions: React.FC = () => {
 
   useEffect(() => {
     fetchTransactions();
-  }, [page, typeFilter, categoryFilter, paymentFilter]);
+  }, [page, typeFilter, categoryFilter, paymentFilter, appliedSearch]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setPage(1);
-    fetchTransactions();
+    setAppliedSearch(search.trim());
   };
 
   const handleCreateTransaction = async (e: React.FormEvent) => {
@@ -409,7 +417,7 @@ export const Transactions: React.FC = () => {
       {/* Add Transaction Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-[#161922] border border-white/10 rounded-2xl p-6 space-y-4">
+          <div className="w-full max-w-lg max-h-[95dvh] overflow-y-auto bg-[#161922] border border-white/10 rounded-2xl p-6 space-y-4">
             <h3 className="text-xl font-bold text-white">{editing ? 'Edit Transaction' : 'Record Transaction'}</h3>
             {saveError && <p role="alert" className="text-red-300">{saveError}</p>}
 
