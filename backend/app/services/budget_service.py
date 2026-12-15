@@ -2,6 +2,7 @@ from decimal import Decimal
 from typing import List, Optional
 from uuid import UUID
 from datetime import date
+from dateutil.relativedelta import relativedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from app.models.budget import Budget
@@ -18,6 +19,12 @@ class BudgetService:
         self.cat_repo = CategoryRepository(db)
 
     async def create_or_update_budget(self, user_id: UUID, req: BudgetCreate) -> BudgetResponse:
+        if req.category_id is not None:
+            category = await self.cat_repo.get_by_id(req.category_id)
+            if not category or category.type != CategoryType.EXPENSE or not (
+                category.user_id == user_id or (category.is_system and category.user_id is None)
+            ):
+                raise BadRequestException("Invalid expense category")
         existing = await self.budget_repo.get_by_category_and_period(
             user_id=user_id, category_id=req.category_id, month=req.month, year=req.year
         )
@@ -50,11 +57,15 @@ class BudgetService:
         # Average spending over last 3 months per category
         categories = await self.cat_repo.get_all_for_user(user_id, CategoryType.EXPENSE)
         suggestions = []
+        end = date(year, month, 1)
+        start = end - relativedelta(months=3)
 
         for cat in categories:
             stmt = select(func.coalesce(func.sum(Transaction.amount), 0)).where(
                 Transaction.user_id == user_id,
                 Transaction.category_id == cat.id,
+                Transaction.date >= start,
+                Transaction.date < end,
                 Transaction.type == CategoryType.EXPENSE
             )
             res = await self.budget_repo.db.execute(stmt)
@@ -94,6 +105,9 @@ class BudgetService:
         percentage = float((spent_amount / budget.amount_limit) * 100) if budget.amount_limit > 0 else 0.0
         is_over = spent_amount > budget.amount_limit
 
+        # Resolve the relationship before synchronous response serialization.
+        if "category" not in budget.__dict__:
+            await self.budget_repo.db.refresh(budget, attribute_names=["category"])
         resp = BudgetResponse.model_validate(budget)
         resp.spent_amount = spent_amount
         resp.remaining_amount = remaining
