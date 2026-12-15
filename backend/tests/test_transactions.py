@@ -63,9 +63,12 @@ async def test_transaction_crud_and_isolation(client: AsyncClient, sample_users)
     assert len(items) == 1
 
     # 4. Update Transaction
-    res_update = await client.put(f"/api/v1/transactions/{tx_id}", headers=h1, json={"merchant": "Swiggy", "amount": 500.00})
+    res_update = await client.put(f"/api/v1/transactions/{tx_id}", headers=h1, json={"merchant": "Swiggy", "amount": 500.00, "date": "2026-08-16", "notes": None})
     assert res_update.status_code == 200
     assert res_update.json()["data"]["merchant"] == "Swiggy"
+
+    assert res_update.json()["data"]["date"] == "2026-08-16"
+    assert res_update.json()["data"]["notes"] is None
 
     # 5. User Isolation Check: Login User 2
     l2 = await client.post("/api/v1/auth/login", json={"email": u2.email, "password": "Pass123!"})
