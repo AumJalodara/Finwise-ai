@@ -64,6 +64,22 @@ export const Transactions: React.FC = () => {
   const [transDate, setTransDate] = useState(new Date().toISOString().split('T')[0]);
   const [notes, setNotes] = useState('');
 
+  const [editing, setEditing] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const openForm = (item?: Transaction) => {
+    setEditing(item?.id ?? null);
+    setAmount(item ? String(item.amount) : '');
+    setType(item?.type ?? 'EXPENSE');
+    setCategoryId(item?.category_id ?? '');
+    setMerchant(item?.merchant ?? '');
+    setNotes(item?.notes ?? '');
+    setPaymentMethod(item?.payment_method ?? 'UPI');
+    setTransDate(item?.date ?? new Date().toLocaleDateString('sv-SE'));
+    setSaveError('');
+    setShowModal(true);
+  };
+
   const fetchTransactions = async () => {
     setLoading(true);
     try {
@@ -113,16 +129,20 @@ export const Transactions: React.FC = () => {
 
   const handleCreateTransaction = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setSaveError('');
     try {
-      const res = await api.post('/transactions', {
+      const payload = {
         amount: parseFloat(amount),
         type,
-        category_id: categoryId || undefined,
-        merchant: merchant || undefined,
+        category_id: categoryId || null,
+        merchant: merchant || null,
         payment_method: paymentMethod,
         date: transDate,
-        notes: notes || undefined,
-      });
+        notes: notes || null,
+      };
+      const res = editing ? await api.put(`/transactions/${editing}`, payload) : await api.post('/transactions', payload);
 
       if (res.data.success) {
         setShowModal(false);
@@ -132,7 +152,9 @@ export const Transactions: React.FC = () => {
         fetchTransactions();
       }
     } catch (err) {
-      console.error('Error creating transaction', err);
+      setSaveError('Could not save. Check the amount, date and category and try again.');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -225,7 +247,7 @@ export const Transactions: React.FC = () => {
               Import CSV / Excel
             </button>
             <button
-              onClick={() => setShowModal(true)}
+              onClick={() => openForm()}
               className="px-4 py-2.5 bg-[#7C5CFF] hover:bg-[#6b47ff] text-white font-medium rounded-xl text-sm transition-all shadow-lg shadow-[#7C5CFF]/20 flex items-center gap-2"
             >
               <Plus className="w-4 h-4" />
@@ -286,7 +308,7 @@ export const Transactions: React.FC = () => {
             <option value="Net Banking">Net Banking</option>
             <option value="Credit Card">Credit Card</option>
             <option value="Debit Card">Debit Card</option>
-            <option value="Cash">Cash</option>
+            <option value="Cash">Cash</option><option value="Other">Other</option>
           </select>
         </div>
       </div>
@@ -335,6 +357,7 @@ export const Transactions: React.FC = () => {
                     <td className="p-4 text-slate-400 font-mono text-xs">{t.date}</td>
                     <td className="p-4 font-medium text-white">
                       <div>
+                        <button className="float-right text-violet-300 hover:underline" onClick={() => openForm(t)}>Edit</button>
                         <p>{t.merchant || t.notes || 'Transaction'}</p>
                         {t.notes && t.merchant && <p className="text-xs text-slate-500">{t.notes}</p>}
                       </div>
@@ -387,7 +410,8 @@ export const Transactions: React.FC = () => {
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-lg bg-[#161922] border border-white/10 rounded-2xl p-6 space-y-4">
-            <h3 className="text-xl font-bold text-white">Record Transaction</h3>
+            <h3 className="text-xl font-bold text-white">{editing ? 'Edit Transaction' : 'Record Transaction'}</h3>
+            {saveError && <p role="alert" className="text-red-300">{saveError}</p>}
 
             <form onSubmit={handleCreateTransaction} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
@@ -395,7 +419,7 @@ export const Transactions: React.FC = () => {
                   <label className="block text-xs font-semibold text-slate-300 mb-1">Type</label>
                   <select
                     value={type}
-                    onChange={(e) => setType(e.target.value as CategoryType)}
+                    onChange={(e) => { setType(e.target.value as CategoryType); setCategoryId(''); }}
                     className="w-full bg-[#0F1117] border border-white/10 rounded-xl px-3 py-2 text-sm text-slate-200"
                   >
                     <option value="EXPENSE">Expense (-)</option>
@@ -407,7 +431,7 @@ export const Transactions: React.FC = () => {
                   <label className="block text-xs font-semibold text-slate-300 mb-1">Amount (₹)</label>
                   <input
                     type="number"
-                    step="0.01"
+                    step="0.01" min="0.01"
                     required
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
@@ -457,7 +481,7 @@ export const Transactions: React.FC = () => {
                     <option value="Net Banking">Net Banking</option>
                     <option value="Credit Card">Credit Card</option>
                     <option value="Debit Card">Debit Card</option>
-                    <option value="Cash">Cash</option>
+                    <option value="Cash">Cash</option><option value="Other">Other</option>
                   </select>
                 </div>
               </div>
@@ -495,10 +519,10 @@ export const Transactions: React.FC = () => {
                   Cancel
                 </button>
                 <button
-                  type="submit"
+                  type="submit" disabled={saving}
                   className="px-4 py-2 bg-[#7C5CFF] hover:bg-[#6b47ff] text-white text-xs font-bold rounded-xl shadow-lg shadow-[#7C5CFF]/20"
                 >
-                  Save Transaction
+                  {saving ? 'Saving...' : editing ? 'Save Changes' : 'Save Transaction'}
                 </button>
               </div>
             </form>
