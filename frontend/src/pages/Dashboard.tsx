@@ -8,7 +8,8 @@ import {
   Plus,
   ArrowUpRight,
   ArrowDownRight,
-  ShieldCheck
+  ShieldCheck,
+  Bot
 } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { api } from '@/services/api';
@@ -62,7 +63,21 @@ export const Dashboard: React.FC = () => {
           <h2 className="text-2xl font-bold text-white tracking-tight">Financial Overview</h2>
           <p className="text-sm text-slate-400 mt-1">Here is your live personal cashflow and budget analytics.</p>
         </div>
-        <div className="flex items-center gap-3 z-10">
+        <div className="flex items-center gap-3 z-10 flex-wrap">
+          <button
+            onClick={() => navigate('/analytics')}
+            className="px-4 py-2.5 bg-[#0F1117] border border-white/10 hover:border-white/20 text-white font-medium rounded-xl text-sm transition-all flex items-center gap-2"
+          >
+            <TrendingUp className="w-4 h-4 text-[#7C5CFF]" />
+            View Analytics
+          </button>
+          <button
+            onClick={() => navigate('/chat')}
+            className="px-4 py-2.5 bg-[#0F1117] border border-white/10 hover:border-white/20 text-white font-medium rounded-xl text-sm transition-all flex items-center gap-2"
+          >
+            <Bot className="w-4 h-4 text-[#10B981]" />
+            Ask FinWise AI
+          </button>
           <button
             onClick={() => navigate('/transactions')}
             className="px-4 py-2.5 bg-[#7C5CFF] hover:bg-[#6b47ff] text-white font-medium rounded-xl text-sm transition-all shadow-lg shadow-[#7C5CFF]/20 flex items-center gap-2"
