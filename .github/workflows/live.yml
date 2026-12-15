@@ -1,0 +1,56 @@
+name: Check live FinWise
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_run:
+    workflows: [Verify FinWise]
+    branches: [main]
+    types: [completed]
+permissions:
+  contents: read
+concurrency:
+  group: finwise-live
+  cancel-in-progress: true
+jobs:
+  public:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Allow time for Render to build
+        if: github.event_name == 'workflow_run'
+        run: sleep 240
+      - name: Test HTTPS, deep links, database readiness, CORS and access control
+        run: |
+          python - <<'PY'
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError
+          import json, re, time
+          site = 'https://finwise-aumjl.onrender.com'
+          api = 'https://finwise-api-aumjl.onrender.com'
+          for attempt in range(4):
+              try:
+                  with urlopen(Request(api+'/ready', headers={'Origin': site}), timeout=60) as r:
+                      assert r.headers.get('Access-Control-Allow-Origin') == site
+                      assert json.load(r)['status'] == 'ready'
+                  break
+              except (OSError, AssertionError, ValueError):
+                  if attempt == 3:
+                      raise
+                  time.sleep(12)
+          for path in ['/login','/register','/dashboard']:
+              html = urlopen(site+path, timeout=25).read().decode()
+              assert 'FinWise AI' in html
+              asset = re.search(r'src="(/assets/index-[\w-]+\.js)"', html).group(1)
+          bundle = urlopen(site+asset, timeout=30).read()
+          assert b'javascript' in urlopen(site+asset, timeout=30).headers.get_content_type().encode()
+          assert len(bundle) > 1000
+          try:
+              urlopen(api+'/api/v1/transactions', timeout=30)
+          except HTTPError as exc:
+              assert exc.code in (401,403)
+          else:
+              raise AssertionError('Transactions must require authentication')
+          print('Live site checks passed')
+          PY
