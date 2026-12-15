@@ -18,10 +18,10 @@ from app.db.seed import seed_data
 async def lifespan(app: FastAPI):
     logger.info("Starting FinWise AI Backend Service...")
     settings.validate_production_secrets()
-    try:
+    if settings.ENVIRONMENT.lower() == "development":
         await seed_data()
-    except Exception as e:
-        logger.warning(f"Seed data initialization skipped or error: {str(e)}")
+    elif not await database_ready():
+        raise RuntimeError("FinWise database unavailable or missing migrations")
     yield
     logger.info("Shutting down FinWise AI Backend Service...")
 
@@ -85,7 +85,7 @@ async def add_request_id_and_log(request: Request, call_next):
         return response
     except Exception as exc:
         process_time = (time.time() - start_time) * 1000
-        logger.error(f"[{request_id}] Unhandled Exception: {str(exc)} after {process_time:.2f}ms")
+        logger.error(f"[{request_id}] Unhandled Exception: {type(exc).__name__} after {process_time:.2f}ms")
         detail_msg = "An unexpected error occurred." if is_prod else str(exc)
         return JSONResponse(
             status_code=500,
@@ -103,6 +103,24 @@ async def custom_exception_handler(request: Request, exc: CustomException):
 
 # Include Router
 app.include_router(api_router, prefix=settings.API_V1_STR)
+
+async def database_ready():
+    from app.database.session import engine
+    from sqlalchemy import text
+    try:
+        async with engine.connect() as connection:
+            await connection.execute(text("SELECT id FROM transactions LIMIT 0"))
+        return True
+    except Exception:
+        return False
+
+
+@app.get("/ready", tags=["System"])
+async def readiness():
+    if not await database_ready():
+        return JSONResponse(status_code=503, content={"status": "unavailable"})
+    return {"status": "ready"}
+
 
 @app.get("/health", tags=["System"])
 async def health_check():
