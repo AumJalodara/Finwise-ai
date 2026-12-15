@@ -17,6 +17,9 @@ const Notifications = lazy(() => import('@/pages/Notifications').then((m) => ({ 
 const Profile = lazy(() => import('@/pages/Profile').then((m) => ({ default: m.Profile })));
 const Settings = lazy(() => import('@/pages/Settings').then((m) => ({ default: m.Settings })));
 const Categories = lazy(() => import('@/pages/Categories').then((m) => ({ default: m.Categories })));
+const FinancialInsights = lazy(() => import('@/pages/FinancialInsights').then((m) => ({ default: m.FinancialInsights })));
+const FinancialAnalytics = lazy(() => import('@/pages/FinancialAnalytics').then((m) => ({ default: m.FinancialAnalytics })));
+const FinancialChat = lazy(() => import('@/pages/FinancialChat').then((m) => ({ default: m.FinancialChat })));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword').then((m) => ({ default: m.ForgotPassword })));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword').then((m) => ({ default: m.ResetPassword })));
 
@@ -62,6 +65,9 @@ const App: React.FC = () => {
             <Route path="/transactions" element={<Transactions />} />
             <Route path="/transactions/*" element={<Transactions />} />
 
+            <Route path="/chat" element={<FinancialChat />} />
+            <Route path="/insights" element={<FinancialInsights />} />
+            <Route path="/analytics" element={<FinancialAnalytics />} />
             <Route path="/budgets" element={<Budgets />} />
             <Route path="/goals" element={<Goals />} />
             <Route path="/reports" element={<Reports />} />
