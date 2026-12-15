@@ -9,8 +9,8 @@ engine = create_async_engine(
     settings.get_database_url(),
     echo=False,
     future=True,
-    pool_size=10,
-    max_overflow=20
+    pool_pre_ping=True,
+    **({} if settings.get_database_url().startswith("sqlite") else dict(pool_size=10, max_overflow=20))
 )
 
 AsyncSessionLocal = async_sessionmaker(
