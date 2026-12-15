@@ -32,9 +32,10 @@ const navItems = [
 ];
 
 
-export const Sidebar: React.FC = () => {
+export const Sidebar: React.FC<{ mobile?: boolean; onClose?: () => void }> = ({ mobile, onClose }) => {
   return (
-    <aside className="hidden lg:flex flex-col py-6 bg-[#0a0c12]/90 backdrop-blur-3xl h-screen w-72 fixed left-0 top-0 border-r border-white/5 z-50">
+    <aside className={(mobile ? "flex " : "hidden lg:flex ") + "flex-col py-6 bg-[#0a0c12]/90 backdrop-blur-3xl h-screen w-72 fixed left-0 top-0 border-r border-white/5 z-50"}>
+      {mobile && <button onClick={onClose} className="self-end mr-5 mb-2 text-white">Close</button>}
       {/* Brand Header */}
       <div className="px-6 mb-8 flex items-center gap-3">
         <div className="w-10 h-10 bg-[#7C5CFF] rounded-xl flex items-center justify-center shadow-lg shadow-[#7C5CFF]/30">
@@ -53,7 +54,7 @@ export const Sidebar: React.FC = () => {
           return (
             <NavLink
               key={item.path}
-              to={item.path}
+              onClick={onClose} to={item.path}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
                   isActive
