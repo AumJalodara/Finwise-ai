@@ -135,3 +135,13 @@ async def test_new_request_invalidates_previous_token(client: AsyncClient, db_se
     # Token 2 must succeed
     res2 = await client.post("/api/v1/auth/reset-password", json={"token": token2, "new_password": "NewPassword123!"})
     assert res2.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_missing_production_mail_returns_unavailable(client, monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+    monkeypatch.setattr(settings, "SMTP_HOST", "")
+    response = await client.post("/api/v1/auth/forgot-password", json={"email": "unknown@example.com"})
+    assert response.status_code == 503
+    assert response.json()["success"] is False
