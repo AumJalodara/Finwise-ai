@@ -16,6 +16,7 @@ export const Budgets: React.FC = () => {
   const [limit, setLimit] = useState('');
   const [alertThreshold, setAlertThreshold] = useState('80');
 
+  const [saveError, setSaveError] = useState('');
   const fetchBudgets = async () => {
     try {
       const res = await api.get('/budgets');
@@ -55,6 +56,7 @@ export const Budgets: React.FC = () => {
 
   const handleSaveBudget = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSaveError('');
     try {
       const today = new Date();
       const res = await api.post('/budgets', {
@@ -71,7 +73,7 @@ export const Budgets: React.FC = () => {
         fetchBudgets();
       }
     } catch (err) {
-      console.error('Error setting budget', err);
+      setSaveError('Budget could not be saved. Check the limit and category and try again.');
     }
   };
 
@@ -186,6 +188,7 @@ export const Budgets: React.FC = () => {
           <div className="w-full max-w-md bg-[#161922] border border-white/10 rounded-2xl p-6 space-y-4">
             <h3 className="text-xl font-bold text-white">Set Monthly Budget</h3>
 
+            {saveError && <p role="alert" className="text-red-300">{saveError}</p>}
             <form onSubmit={handleSaveBudget} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">Category</label>
