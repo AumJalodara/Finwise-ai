@@ -1,15 +1,25 @@
 import React from 'react';
-import { Bell, Search, User as UserIcon, LogOut } from 'lucide-react';
+import { Menu, Bell, Search, User as UserIcon, LogOut } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { logout } from '@/store/slices/authSlice';
-import { logoutRequest } from '@/services/api';
+import { setUser } from '@/store/slices/authSlice';
+import { api, logoutRequest } from '@/services/api';
 import { useNavigate } from 'react-router-dom';
 
-export const Navbar: React.FC = () => {
+export const Navbar: React.FC<{ onMenu: () => void }> = ({ onMenu }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { user } = useSelector((state: RootState) => state.auth);
+
+  React.useEffect(() => {
+    if (user) return;
+    const controller = new AbortController();
+    api.get('/auth/me', { signal: controller.signal }).then(({ data }) => {
+      if (!controller.signal.aborted && data.success) dispatch(setUser(data.data));
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [user, dispatch]);
 
   const handleLogout = async () => {
     // Revoke the refresh token server-side first so it can't be reused,
@@ -21,16 +31,21 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="h-16 bg-[#161922]/80 backdrop-blur-xl border-b border-white/5 fixed top-0 right-0 left-0 lg:left-72 z-40 px-6 flex items-center justify-between">
-      <div className="flex items-center gap-4 flex-1 max-w-md">
+      <button aria-label="Open navigation" onClick={onMenu} className="lg:hidden mr-3 text-white"><Menu /></button>
+      <form className="min-w-0 flex-1 max-w-md mr-3" onSubmit={event => {
+        event.preventDefault();
+        const query = String(new FormData(event.currentTarget).get('search') ?? '').trim();
+        navigate('/transactions', { state: { query } });
+      }}>
         <div className="relative w-full">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
-            type="text"
+            name="search" type="search" aria-label="Search transactions"
             placeholder="Search transactions, merchants, notes..."
             className="w-full bg-[#0F1117] border border-white/10 rounded-xl pl-9 pr-4 py-2 text-sm text-slate-200 focus:outline-none focus:border-[#7C5CFF]"
           />
         </div>
-      </div>
+      </form>
 
       <div className="flex items-center gap-4">
         {/* Currency badge */}
@@ -40,11 +55,11 @@ export const Navbar: React.FC = () => {
 
         {/* Notifications Bell */}
         <button
-          onClick={() => navigate('/notifications')}
+          aria-label="Notifications" onClick={() => navigate('/notifications')}
           className="relative p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition-colors"
         >
           <Bell className="w-5 h-5" />
-          <span className="absolute top-1 right-1 w-2 h-2 bg-[#EF4444] rounded-full animate-pulse"></span>
+
         </button>
 
         {/* User profile dropdown button */}
@@ -57,10 +72,10 @@ export const Navbar: React.FC = () => {
               <img src={user.avatar_url} alt="Avatar" className="w-8 h-8 rounded-full object-cover border border-[#7C5CFF]/40" />
             ) : (
               <div className="w-8 h-8 rounded-full bg-[#7C5CFF] flex items-center justify-center text-white font-bold text-xs">
-                {user?.full_name ? user.full_name[0] : 'A'}
+                {user?.full_name ? user.full_name[0] : '?'}
               </div>
             )}
-            <span className="hidden sm:inline">{user?.full_name || 'Aarav Sharma'}</span>
+            <span className="hidden sm:inline">{user?.full_name || 'My profile'}</span>
           </button>
 
           <button
