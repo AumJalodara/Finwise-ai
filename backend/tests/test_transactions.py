@@ -78,6 +78,14 @@ async def test_transaction_crud_and_isolation(client: AsyncClient, sample_users)
     res_u2_update = await client.put(f"/api/v1/transactions/{tx_id}", headers=h2, json={"merchant": "Hacked"})
     assert res_u2_update.status_code == 404
 
+    foreign = await client.post("/api/v1/transactions", headers=h2, json=create_payload)
+    assert foreign.status_code == 400
+    own = await client.post("/api/v1/transactions", headers=h2, json={**create_payload, "category_id": None})
+    assert own.status_code == 201
+    path = "/api/v1/transactions/" + own.json()["data"]["id"]
+    assert (await client.put(path, headers=h2, json={"category_id": str(c1.id)})).status_code == 400
+    await client.delete(path, headers=h2)
+
     # 6. Delete Transaction
     res_del = await client.delete(f"/api/v1/transactions/{tx_id}", headers=h1)
     assert res_del.status_code == 200
