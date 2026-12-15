@@ -1,5 +1,5 @@
 from typing import Optional, List
-from datetime import date, datetime
+from datetime import date, datetime, date as CalendarDate
 from decimal import Decimal
 from pydantic import BaseModel, Field
 from uuid import UUID
@@ -27,7 +27,7 @@ class TransactionUpdate(BaseModel):
     amount: Optional[Decimal] = Field(None, gt=0)
     merchant: Optional[str] = None
     payment_method: Optional[PaymentMethod] = None
-    date: Optional[date] = None
+    date: Optional[CalendarDate] = None
     notes: Optional[str] = None
     location: Optional[str] = None
     tags: Optional[str] = None
