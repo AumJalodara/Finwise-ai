@@ -26,19 +26,20 @@ export const Reports: React.FC = () => {
     fetchReport();
   }, []);
 
-  const downloadFile = (url: string, filename: string) => {
-    const token = localStorage.getItem('access_token');
-    fetch(`/api/v1${url}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((res) => res.blob())
-      .then((blob) => {
-        const link = document.createElement('a');
-        link.href = window.URL.createObjectURL(blob);
-        link.download = filename;
-        link.click();
-      })
-      .catch((err) => console.error('Export failed', err));
+  const [downloadError, setDownloadError] = useState('');
+  const downloadFile = async (url: string, filename: string) => {
+    setDownloadError('');
+    try {
+      const { data } = await api.get<Blob>(url, { responseType: 'blob' });
+      if (!data.size || /html|json/i.test(data.type)) throw new Error('Invalid report');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(data);
+      link.download = filename;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    } catch {
+      setDownloadError('Download failed. Check your connection and try again.');
+    }
   };
 
   return (
@@ -73,6 +74,7 @@ export const Reports: React.FC = () => {
         </div>
       </div>
 
+      {downloadError && <p role="alert" className="text-red-300">{downloadError}</p>}
       {/* Summary Stat Banner */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
         <div className="glass-card p-6 rounded-2xl">
