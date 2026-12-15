@@ -46,6 +46,14 @@ async function main() {
       assert.equal(new URL(page.url()).pathname, '/' + route);
       const content = await page.locator('main').innerText({timeout:5000});
       assert.ok(content.trim().length > 10);
+      if (route === 'reports') {
+        for (const [button, prefix] of [['CSV','Date,'], ['Excel (.xlsx)','PK'], ['PDF Statement','%PDF']]) {
+          const [download] = await Promise.all([page.waitForEvent('download'), click(button)]);
+          const bytes = require('node:fs').readFileSync(await download.path());
+          assert.ok(bytes.toString('utf8', 0, 12).replace(/^\uFEFF/, '').startsWith(prefix), button);
+          if (button === 'CSV') assert.ok(bytes.includes('Updated Merchant'));
+        }
+      }
       if (route === 'transactions') assert.match(content, /Updated Merchant/);
     }
     await page.setViewportSize({ width:390, height:844 });
