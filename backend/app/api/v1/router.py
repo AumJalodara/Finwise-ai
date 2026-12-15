@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 from app.api.v1.endpoints import (
-    auth, users, categories, transactions, recurring_transactions, budgets, goals, notifications, dashboard, reports, insights
+    auth, users, categories, transactions, recurring_transactions, budgets, goals, notifications, dashboard, reports, insights, chat, analytics
 )
 
 api_router = APIRouter()
@@ -16,5 +16,5 @@ api_router.include_router(notifications.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(reports.router)
 api_router.include_router(insights.router)
-
-
+api_router.include_router(chat.router)
+api_router.include_router(analytics.router)
