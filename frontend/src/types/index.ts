@@ -214,7 +214,9 @@ export type InsightType =
   | 'BUDGET_RISK'
   | 'SAVINGS_RATE'
   | 'SPENDING_FORECAST'
-  | 'RECURRING_PROJECTION';
+  | 'RECURRING_PROJECTION'
+  | 'TOP_CATEGORY'
+  | 'GOAL_PROGRESS';
 
 export type InsightSeverity = 'INFO' | 'SUCCESS' | 'WARNING' | 'CRITICAL';
 
@@ -227,6 +229,9 @@ export interface InsightItem {
   metric?: string;
   metric_label?: string;
   category?: string;
+  amount?: number;
+  percentage?: number;
+  actionable?: string;
   created_at: string;
 }
 
@@ -237,13 +242,103 @@ export interface InsightListResponse {
   total_insights: number;
 }
 
-export interface APIResponse<T> {
-  success: boolean;
-  message: string;
-  data: T;
-  errors?: any;
-  timestamp: string;
-  request_id?: string;
+export interface InsightSummaryResponse {
+  total_insights: number;
+  critical_count: number;
+  warning_count: number;
+  positive_count: number;
+  top_priority_message?: string;
 }
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: string;
+  intent?: string;
+  data?: any;
+  suggested_questions?: string[];
+}
+
+export interface FinancialChatResponse {
+  message: string;
+  intent: string;
+  answer: string;
+  data?: any;
+  suggested_questions?: string[];
+}
+
+export interface MonthlyFinancialTrend {
+  month: string;
+  income: number;
+  expenses: number;
+  savings: number;
+  savings_rate: number;
+}
+
+export interface ExpenseForecast {
+  predicted_expenses: number;
+  historical_average: number;
+  forecast_method: string;
+  confidence_level: 'low' | 'medium' | 'high';
+  historical_months_used: number;
+  disclaimer: string;
+}
+
+export interface CategoryAnalytics {
+  category_id?: string;
+  category_name: string;
+  category_type: CategoryType;
+  current_spending: number;
+  previous_spending: number;
+  percentage_change: number;
+  average_monthly_spending: number;
+  trend: 'increasing' | 'decreasing' | 'stable';
+}
+
+export interface CashFlowAnalytics {
+  current_month_cash_flow: number;
+  previous_month_cash_flow: number;
+  cash_flow_trend: 'improving' | 'declining' | 'stable';
+  financial_stability_indicator: 'positive' | 'neutral' | 'negative';
+}
+
+export interface SavingsAnalytics {
+  average_savings: number;
+  best_savings_month?: string;
+  worst_savings_month?: string;
+  savings_trend: 'improving' | 'declining' | 'stable';
+}
+
+export interface GoalProjection {
+  goal_id: string;
+  goal_name: string;
+  current_amount: number;
+  target_amount: number;
+  remaining_amount: number;
+  average_monthly_contribution: number;
+  estimated_months_remaining?: number;
+  projection_status: 'on_track' | 'stagnant' | 'insufficient_history' | 'completed';
+}
+
+export interface FinancialRiskIndicator {
+  risk_type: string;
+  title: string;
+  description: string;
+  severity: 'warning' | 'critical';
+  suggested_action: string;
+}
+
+export interface FinancialAnalyticsResponse {
+  trends: MonthlyFinancialTrend[];
+  forecast: ExpenseForecast;
+  category_analytics: CategoryAnalytics[];
+  cash_flow: CashFlowAnalytics;
+  savings: SavingsAnalytics;
+  goal_projections: GoalProjection[];
+  risks: FinancialRiskIndicator[];
+  has_sufficient_data: boolean;
+}
+
 
 
