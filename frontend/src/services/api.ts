@@ -23,38 +23,44 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response Interceptor for Token Rotation & 401 Handling
+// Dashboard requests can expire together. Rotate each refresh token only once.
+const rotations = new Map<string, Promise<string>>();
+
+async function rotate(token: string): Promise<string> {
+  const { data } = await axios.post(`${API_BASE_URL}/auth/refresh`, { refresh_token: token });
+  if (!data.success || localStorage.getItem('refresh_token') !== token) {
+    throw new Error('Session changed during refresh');
+  }
+  store.dispatch(setCredentials(data.data));
+  return data.data.access_token;
+}
+
 api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
-      const refreshToken = localStorage.getItem('refresh_token');
-
-      if (refreshToken) {
-        try {
-          const res = await axios.post(`${API_BASE_URL}/auth/refresh`, {
-            refresh_token: refreshToken,
-          });
-
-          if (res.data.success) {
-            const { access_token, refresh_token } = res.data.data;
-            localStorage.setItem('access_token', access_token);
-            localStorage.setItem('refresh_token', refresh_token);
-            store.dispatch(setCredentials({ access_token, refresh_token }));
-
-            originalRequest.headers.Authorization = `Bearer ${access_token}`;
-            return api(originalRequest);
-          }
-        } catch (refreshErr) {
-          store.dispatch(logout());
-        }
-      } else {
-        store.dispatch(logout());
-      }
+  response => response,
+  async error => {
+    const request = error.config;
+    if (error.response?.status !== 401 || !request || request._retry ||
+        !request.headers.Authorization || request.url === '/auth/login') throw error;
+    request._retry = true;
+    const token = localStorage.getItem('refresh_token');
+    if (!token) {
+      store.dispatch(logout());
+      throw error;
     }
-    return Promise.reject(error);
+    if (request.headers.Authorization !== `Bearer ${localStorage.getItem('access_token')}`) throw error;
+    let pending = rotations.get(token);
+    if (!pending) {
+      pending = rotate(token).finally(() => rotations.delete(token));
+      rotations.set(token, pending);
+    }
+    try {
+      await pending;
+      return api(request);
+    } catch (failure) {
+      if (localStorage.getItem('refresh_token') === token && axios.isAxiosError(failure) &&
+          [401, 403].includes(failure.response?.status ?? 0)) store.dispatch(logout());
+      throw failure;
+    }
   }
 );
 
@@ -74,3 +80,34 @@ export const logoutRequest = async (): Promise<void> => {
     }
   }
 };
+
+export const getFinancialInsights = async () => {
+  const res = await api.get('/insights');
+  return res.data.data;
+};
+
+export const getInsightsSummary = async () => {
+  const res = await api.get('/insights/summary');
+  return res.data.data;
+};
+
+export const sendFinancialChatMessage = async (message: string) => {
+  const res = await api.post('/chat', { message });
+  return res.data.data;
+};
+
+export const getFinancialAnalytics = async (months: number = 6) => {
+  const res = await api.get(`/analytics?months=${months}`);
+  return res.data.data || res.data;
+};
+
+export const getExpenseForecast = async () => {
+  const res = await api.get('/analytics/forecast');
+  return res.data.data || res.data;
+};
+
+export const getFinancialRisks = async () => {
+  const res = await api.get('/analytics/risks');
+  return res.data.data || res.data;
+};
+
