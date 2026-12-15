@@ -1,3 +1,4 @@
+import asyncio
 import secrets
 import hashlib
 from datetime import datetime, timezone, timedelta
@@ -31,7 +32,7 @@ class AuthService:
             "full_name": user_data.full_name,
             "phone_number": user_data.phone_number,
             "is_active": True,
-            "is_verified": True # Auto-verify for production demo readiness
+            "is_verified": False
         }
         user = await self.user_repo.create(new_user_dict)
         await self.user_repo.create_user_preferences(user.id)
@@ -124,7 +125,7 @@ class AuthService:
         })
 
         reset_url = f"{settings.FRONTEND_URL}/reset-password?token={raw_token}"
-        EmailService.send_password_reset_email(user.email, reset_url)
+        await asyncio.to_thread(EmailService.send_password_reset_email, user.email, reset_url)
         return generic_msg
 
     async def reset_password(self, token: str, new_password: str) -> bool:
