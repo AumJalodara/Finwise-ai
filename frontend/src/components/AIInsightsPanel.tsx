@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Sparkles, AlertTriangle, AlertOctagon, CheckCircle2, Info, TrendingUp, RefreshCw } from 'lucide-react';
+import { Sparkles, AlertTriangle, AlertOctagon, CheckCircle2, Info, RefreshCw, ArrowRight } from 'lucide-react';
 import { api } from '@/services/api';
 import { InsightItem, InsightListResponse, InsightSeverity } from '@/types';
+import { Link } from 'react-router-dom';
 
 export const AIInsightsPanel: React.FC = () => {
   const [data, setData] = useState<InsightListResponse | null>(null);
@@ -65,7 +66,8 @@ export const AIInsightsPanel: React.FC = () => {
           <div className="h-6 w-48 bg-white/5 rounded-lg"></div>
           <div className="h-5 w-24 bg-white/5 rounded-full"></div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="h-24 bg-white/5 rounded-xl"></div>
           <div className="h-24 bg-white/5 rounded-xl"></div>
           <div className="h-24 bg-white/5 rounded-xl"></div>
         </div>
@@ -99,7 +101,7 @@ export const AIInsightsPanel: React.FC = () => {
   // Cold Start / Insufficient Data State
   if (data && !data.has_sufficient_data) {
     return (
-      <div className="glass-card p-6 rounded-2xl relative overflow-hidden border-l-4 border-l-[#7C5CFF]">
+      <div className="glass-card p-6 rounded-2xl relative overflow-hidden border-l-4 border-l-[#7C5CFF] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-start gap-4">
           <div className="p-3 rounded-2xl bg-[#7C5CFF]/20 text-[#7C5CFF]">
             <Sparkles className="w-6 h-6" />
@@ -109,11 +111,15 @@ export const AIInsightsPanel: React.FC = () => {
             <p className="text-sm text-slate-300">
               {data.guidance_message || 'Keep tracking your expenses to unlock personalized spending insights.'}
             </p>
-            <p className="text-xs text-slate-400 pt-1">
-              Add at least 3 transactions to automatically trigger anomaly detection, category trend analysis, and monthly forecasts.
-            </p>
           </div>
         </div>
+        <Link
+          to="/insights"
+          className="px-4 py-2 rounded-xl bg-[#7C5CFF] text-white text-xs font-semibold hover:bg-[#6b47ff] transition-colors shrink-0 flex items-center gap-1.5"
+        >
+          View Insights Page
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
       </div>
     );
   }
@@ -121,39 +127,68 @@ export const AIInsightsPanel: React.FC = () => {
   // No Insights Found (User is on track)
   if (!data || !data.insights || data.insights.length === 0) {
     return (
-      <div className="glass-card p-6 rounded-2xl border border-white/5 flex items-center gap-4">
-        <div className="p-3 rounded-2xl bg-[#10B981]/20 text-[#10B981]">
-          <CheckCircle2 className="w-6 h-6" />
+      <div className="glass-card p-6 rounded-2xl border border-white/5 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="p-3 rounded-2xl bg-[#10B981]/20 text-[#10B981]">
+            <CheckCircle2 className="w-6 h-6" />
+          </div>
+          <div>
+            <h3 className="text-base font-bold text-white tracking-tight">AI Spend Intelligence</h3>
+            <p className="text-sm text-slate-300">You're on track — no major spending risks or anomalies detected this month.</p>
+          </div>
         </div>
-        <div>
-          <h3 className="text-base font-bold text-white tracking-tight">AI Spend Intelligence</h3>
-          <p className="text-sm text-slate-300">You're on track — no major spending risks or anomalies detected this month.</p>
-        </div>
+        <Link
+          to="/insights"
+          className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white text-xs font-semibold transition-colors shrink-0 flex items-center gap-1.5"
+        >
+          View Insights Page
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
       </div>
     );
   }
 
+  const criticalCount = data.insights.filter((i) => i.severity === 'CRITICAL').length;
+  const warningCount = data.insights.filter((i) => i.severity === 'WARNING').length;
+  const top3Insights = data.insights.slice(0, 3);
+
   return (
     <div className="glass-card p-6 rounded-2xl space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-xl bg-[#7C5CFF]/20 text-[#7C5CFF]">
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
             <h3 className="font-bold text-white text-base tracking-tight">AI Insights & Spend Intelligence</h3>
-            <p className="text-xs text-slate-400">Deterministic real-time cashflow analysis & trend detection</p>
+            <p className="text-xs text-slate-400">Top recommendations based on real-time cashflow analysis</p>
           </div>
         </div>
-        <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#7C5CFF]/15 border border-[#7C5CFF]/30 text-[#7C5CFF]">
-          {data.total_insights} Active Insight{data.total_insights > 1 ? 's' : ''}
-        </span>
+        <div className="flex items-center gap-2 flex-wrap">
+          {warningCount > 0 && (
+            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-400">
+              {warningCount} Warning{warningCount > 1 ? 's' : ''}
+            </span>
+          )}
+          {criticalCount > 0 && (
+            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#EF4444]/15 border border-[#EF4444]/30 text-[#EF4444]">
+              {criticalCount} Critical
+            </span>
+          )}
+          <Link
+            to="/insights"
+            className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#7C5CFF] text-white hover:bg-[#6b47ff] transition-colors flex items-center gap-1"
+          >
+            View All Insights
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </div>
 
-      {/* Insights Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {data.insights.map((item: InsightItem) => {
+      {/* Top 3 Insights Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {top3Insights.map((item: InsightItem) => {
           const badge = getSeverityBadge(item.severity);
           return (
             <div
@@ -164,13 +199,13 @@ export const AIInsightsPanel: React.FC = () => {
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     {badge.icon}
-                    <h4 className="font-semibold text-white text-sm">{item.title}</h4>
+                    <h4 className="font-semibold text-white text-sm line-clamp-1">{item.title}</h4>
                   </div>
-                  <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${badge.bg}`}>
+                  <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border shrink-0 ${badge.bg}`}>
                     {badge.label}
                   </span>
                 </div>
-                <p className="text-xs text-slate-300 leading-relaxed">{item.message}</p>
+                <p className="text-xs text-slate-300 leading-relaxed line-clamp-2">{item.message}</p>
               </div>
 
               {item.metric && (
