@@ -10,12 +10,18 @@ import {
   User,
   Settings,
   Tag,
-  Wallet
+  Wallet,
+  Sparkles,
+  Bot,
+  TrendingUp,
 } from 'lucide-react';
 
 const navItems = [
   { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { path: '/chat', label: 'Financial Assistant', icon: Bot },
+  { path: '/analytics', label: 'Financial Analytics', icon: TrendingUp },
   { path: '/transactions', label: 'Transactions', icon: Receipt },
+  { path: '/insights', label: 'AI Insights', icon: Sparkles },
   { path: '/budgets', label: 'Budgets', icon: PieChart },
   { path: '/goals', label: 'Financial Goals', icon: Target },
   { path: '/reports', label: 'Reports & Export', icon: FileBarChart },
