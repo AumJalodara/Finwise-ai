@@ -104,6 +104,10 @@ class TransactionService:
             raise BadRequestException("Required transaction fields cannot be empty")
         await self._validate_category(user_id, changes.get("category_id", transaction.category_id),
                                       changes.get("type", transaction.type))
+        # BaseRepository skips None. Explicit nulls here clear optional fields.
+        for field in ("category_id", "merchant", "notes", "location", "tags"):
+            if field in changes and changes[field] is None:
+                setattr(transaction, field, None)
         updated = await self.trans_repo.update(transaction, changes)
         fetched = await self.trans_repo.get_by_id_with_category(updated.id, user_id)
         return TransactionResponse.model_validate(fetched)
